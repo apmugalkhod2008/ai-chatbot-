@@ -1,3 +1,4 @@
+import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
 
 export async function POST(req) {
@@ -7,37 +8,22 @@ export async function POST(req) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { reply: "Error: GEMINI_API_KEY is missing" },
+        { reply: "Error: GEMINI_API_KEY is missing in Vercel Environment Variables." },
         { status: 500 }
       );
     }
 
-    const res = await fetch(
-      `https://googleapis.com{apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }],
-        }),
-      }
-    );
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: message,
+    });
 
-    const data = await res.json();
-
-    if (!res.ok) {
-      return NextResponse.json(
-        { reply: `API Error: ${data.error?.message || "Failed"}` },
-        { status: 500 }
-      );
-    }
-
-    const replyText =
-      data.candidates?.[0]?.content?.parts?.[0]?.text || "No response text.";
-    return NextResponse.json({ reply: replyText });
+    return NextResponse.json({ reply: response.text });
   } catch (error) {
+    console.error("GEMINI ERROR:", error);
     return NextResponse.json(
-      { reply: `Server Error: ${error.message}` },
+      { reply: `AI Error: ${error.message || "Failed to connect"}` },
       { status: 500 }
     );
   }
